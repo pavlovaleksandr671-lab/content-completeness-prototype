@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { fmt, Point, months, Period } from "./data";
+import { Badge } from "./Badge";
 export function Empty({ error = false }: { error?: boolean }) {
   return (
     <div className="empty">
@@ -145,12 +146,15 @@ function aggregate(points: Point[], grain: Grain) {
     if (bin) bin.push(point);
     else bins.set(key, [point]);
   }
-  return Array.from(bins.values(), (g) => ({
-    first: g[0].date,
-    value:
-      Math.round((g.reduce((sum, p) => sum + p.value, 0) * 10) / g.length) / 10,
-    discount: g[0].discount,
-  }));
+  return Array.from(bins.values(), (group) => {
+    const sum = group.reduce((total, point) => total + point.value, 0);
+    return {
+      first: group[0].date,
+      average: sum / group.length,
+      value: Math.round((sum * 10) / group.length) / 10,
+      discount: group[0].discount,
+    };
+  });
 }
 type Bins = ReturnType<typeof aggregate>;
 function Plot({
@@ -182,6 +186,11 @@ function Plot({
     bottom - ((value - low) * (bottom - top)) / (100 - low);
   const dy = (value: number) => bottom - (value / 20) * (bottom - top);
   const selected = hover === null ? undefined : bins[hover];
+  const monthlyStatus = combined && grain === "Месяц";
+  // Keep the displayed percentage below the threshold when rounding would show 90%.
+  const tooltipValue = monthlyStatus && selected?.value === 90 && selected.average < 90
+    ? selected.average.toLocaleString("ru", { maximumFractionDigits: 2 })
+    : selected?.value;
   const ticks =
     grain === "Месяц"
       ? bins.map((_, i) => i)
@@ -357,15 +366,16 @@ function Plot({
           }}
         >
           <b>{title(selected)}</b>
-          <div>
-            {grain === "День" ? "Полнота контента" : "Средняя полнота"}
-            <b>{selected.value}%</b>
-          </div>
           {showDiscount && (
             <div>
               Действующая скидка<b>{selected.discount}%</b>
             </div>
           )}
+          <div>
+            {grain === "День" ? "Полнота контента" : "Средняя полнота"}
+            <b>{tooltipValue}%</b>
+          </div>
+          {monthlyStatus && <Badge v={selected.average} />}
         </div>
       )}
     </div>

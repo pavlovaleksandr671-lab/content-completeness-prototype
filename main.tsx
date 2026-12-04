@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { fixtures, scenarios, regions, months, status, Period } from "./data";
+import { fixtures, scenarios, regions, months, Period } from "./data";
+import { Badge } from "./Badge";
 import { Chart, Empty, DateRange } from "./Chart";
 import "./style.css";
 const asset = (n: string) => "./assets/" + n;
@@ -103,7 +104,7 @@ const menu = [
   "Записи на просмотр",
   "Доска задач",
   "Жалобы|120",
-  "Полнота контента",
+  "Полнота контента|Новое",
   "Профиль",
   " Мой тариф",
   " Мои подписки ↗",
@@ -124,7 +125,6 @@ function Sidebar({
           <>
             {name.replace(" ↗", "")}
             {name.endsWith(" ↗") && <img className="external" src={asset("imgIconsAction16ArrowUpRight.svg")} alt="" />}
-            {detail && name === "Полнота контента" && <span className="new">Новое</span>}
             {badge && (
               <span className={badge === "Новое" ? "new" : "counter"}>
                 {badge}
@@ -294,14 +294,14 @@ function Widget({
             <img src={asset("imgIconsFunctional12Information.svg")} alt="" />
           </button>
           <span role="tooltip">
-            Скидка зависит от средней полноты контента за месяц во всех ЛК
-            застройщика в выбранном регионе
+            Полнота контента — процент соответствия количества квартир на Циане
+            с количеством в главном источнике. Скидка зависит от средней полноты
+            за месяц во всех ЛК в выбранном регионе, забронированные квартиры
+            тоже учитываются.
             <br />
             <br />
-            При полноте от 90% скидка растёт каждый месяц: 5%, 10%, 15%, до 20%.
-            <br />
-            <br />
-            Если полнота ниже 90%, отсчёт месяцев начинается заново.
+            При постоянной полноте от 90% скидка растёт ежемесячно: 5%, 10%, 15%,
+            до 20%. Если полнота падает ниже 90%, отсчёт месяцев начинается заново.
           </span>
         </span>
       </h3>
@@ -382,9 +382,6 @@ function Home({ widget }: { widget: React.ReactNode }) {
       <Secondary />
     </>
   );
-}
-function Badge({ v }: { v: number }) {
-  return <span className={"badge " + (v < 90 ? "low" : "")}>{status(v)}</span>;
 }
 function DiscountHelp({ open }: { open: () => void }) {
   return (
@@ -529,12 +526,12 @@ function Modal({ close }: { close: () => void }) {
         alt="5%, 10%, 15%, затем 20% с четвёртого месяца"
       />
       <div className="modaltext">
-        <h1>Как работает скидка за полноту контента</h1>
+        <h1>Как работает скидка за полноту контента</h1>
         <p>
           Полнота контента — это соответствие количества квартир на Циане
-          количеству квартир в вашем главном источнике. Его вы определяете
-          сами вместе с менеджером — например, таким источником может быть
-          сайт застройщика.
+          количеству в главном источнике. Главный источник по умолчанию — сайт
+          застройщика. Если актуальный список квартир поддерживается в другом
+          месте — расскажите о нём вашему менеджеру, источник поменяют.
         </p>
         <p>
           Если на Циане есть все квартиры из главного источника, включая

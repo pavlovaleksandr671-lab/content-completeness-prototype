@@ -1138,3 +1138,15 @@ strong { letter-spacing: -.5px; }
 .charttip { padding: 16px 12px; box-shadow: 0 2px 4px #0004; }
 .charttip div { margin-top: 4px; }
 .charttip > b { letter-spacing: -.2px; }
+.combined .charttip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.combined .charttip > div { margin: 0; }
+.charttip .badge {
+  align-self: flex-start;
+  background: #2d960c;
+  color: white;
+}
+.charttip .badge.low { background: #bf600a; }
