@@ -41,8 +41,8 @@ fs.mkdirSync(output, { recursive: true });
       .length === 2 && [...document.fonts].every(font => font.status === "loaded")));
     assert(await p.locator("img").evaluateAll(imgs => imgs.every(img => img.complete && img.naturalWidth > 0)));
     const button = (name) => p.getByRole("button", { name, exact: true });
-    const scenarios = p.locator("aside fieldset").first().getByRole("button");
-    const variants = p.locator("aside fieldset").last().getByRole("button");
+    const scenarios = p.locator("aside fieldset").first().locator("button[aria-pressed]");
+    const variants = p.locator("aside fieldset").last().locator("button[aria-pressed]");
     const combo = p.getByRole("combobox", { name: "Регион" });
     const shot = async (name) => {
       await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -74,7 +74,8 @@ fs.mkdirSync(output, { recursive: true });
       await shot(name);
     }
     async function checkReferences() {
-      assert.equal(await p.locator("aside button").count(), 7);
+      assert.equal(await p.locator("aside button[aria-pressed]").count(), 7);
+      assert.equal(await p.locator("aside .panel-info").count(), 7);
       assert.equal(await p.getByText("Как повысить полноту контента", {exact:true}).count(),0);
       assert.equal(await button("Неделя").count(),0);
       assert(await p.locator("aside").isVisible());
@@ -105,6 +106,59 @@ fs.mkdirSync(output, { recursive: true });
       assert.deepEqual(await readState(), before);
       await source.dispose();
     }
+    async function checkPanel() {
+      const choices = p.locator("aside button[aria-pressed]");
+      const infos = p.locator("aside .panel-info");
+      const tip = p.getByRole("tooltip");
+      const hints = ["Условие выполняется", "Полнота ниже порога", "Скидки нет, ниже 90%",
+        "Скидки нет, от 90%", "Максимальная скидка", "Раздельные блоки", "Объединённый график"];
+      const geometry = () => p.locator("aside, aside fieldset, aside button").evaluateAll(els =>
+        els.map(el => el.getBoundingClientRect().toJSON()));
+      const state = () => choices.evaluateAll(els => els.map(el => el.getAttribute("aria-pressed")));
+      assert.deepEqual(await choices.allTextContents(), Array.from("ABCDEAB"));
+      assert.equal(await tip.count(), 0);
+      const before = await state();
+      for (const [i, text] of hints.entries()) {
+        const choice = choices.nth(i), info = infos.nth(i);
+        const colors = await choice.evaluate(el => {
+          const chip = getComputedStyle(el, "::before");
+          return [chip.backgroundColor, chip.borderColor];
+        });
+        assert.deepEqual(colors, before[i] === "true"
+          ? ["rgb(230, 240, 255)", "rgb(54, 134, 255)"]
+          : ["rgb(255, 255, 255)", "rgb(208, 216, 233)"]);
+        await choice.hover({ position: { x: 8, y: 14 } });
+        assert.equal(await tip.count(), 0);
+        const layout = await geometry();
+        await info.hover();
+        assert.equal(await tip.innerText(), text);
+        await info.click();
+        assert.deepEqual(await geometry(), layout);
+        assert(await tip.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return r.left >= 0 && r.top >= 0 && r.right <= document.documentElement.clientWidth &&
+            r.bottom <= innerHeight && getComputedStyle(el).position === "fixed";
+        }));
+        assert.deepEqual(await info.locator("img").evaluate(el =>
+          [el.naturalWidth, el.clientWidth, el.clientHeight]), [16, 16, 16]);
+        await choice.hover({ position: { x: 8, y: 14 } });
+        assert.equal(await tip.count(), 0);
+        await choice.focus();
+        await p.keyboard.press("Tab");
+        assert.equal(await tip.innerText(), text);
+        assert.equal(await info.getAttribute("aria-describedby"), await tip.getAttribute("id"));
+        await p.keyboard.press("Enter");
+        await p.keyboard.press("Space");
+        assert.deepEqual(await state(), before);
+        assert.equal(await combo.inputValue(), "Тамбовская область");
+        await infos.nth((i + 1) % hints.length).hover();
+        assert.equal(await tip.innerText(), hints[(i + 1) % hints.length]);
+        await p.mouse.move(0, 0);
+      }
+      await choices.first().focus();
+    }
+    await p.locator("aside .panel-option").nth(1).click({ position: { x: 54, y: 14 } });
+    assert.equal(await scenarios.nth(1).getAttribute("aria-pressed"), "true");
     for (const [i, values] of expected.entries()) {
       await viewport(1034);
       await variants.first().click();
@@ -243,8 +297,14 @@ fs.mkdirSync(output, { recursive: true });
     await combo.fill("Тамб");
     await p.getByRole("option", { name: "Тамбовская область" }).click();
     assert.equal(await p.locator(".widget strong").textContent(), "20%");
+    for (const width of [1736, 1180, 390]) {
+      await p.setViewportSize({ width, height: 900 });
+      await checkPanel();
+    }
+    await viewport(1034);
     await button("Полнота контента Новое").click();
     await viewport(1030);
+    await p.locator(".region-list img").evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
     await p.reload();
     await p.evaluate(() => document.fonts.ready);
     await cleanShot("regions");
@@ -346,6 +406,7 @@ fs.mkdirSync(output, { recursive: true });
     await checkHelpOverlay("Понятно");
     await variants.first().click();
     await checkHelpOverlay("Escape");
+    await p.locator(".product img").evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
     await p.reload();
     assert.equal(new URL(p.url()).hash, "#detail");
     assert(await p.locator(".summary").isVisible());

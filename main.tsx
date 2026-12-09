@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { fixtures, scenarios, regions, months, Period } from "./data";
+import { fixtures, regions, months, Period } from "./data";
+import { ResearchPanel } from "./ResearchPanel";
 import { Badge } from "./Badge";
 import { Chart, Empty, DateRange } from "./Chart";
 import "./style.css";
@@ -731,37 +732,16 @@ function App() {
           </main>
         </div>
       </div>
-      <aside aria-label="Управление прототипом">
-        <b className="panel-title">Управление прототипом</b>
-        <fieldset>
-          <legend>Состояние виджета</legend>
-          {scenarios.map((v, i) => (
-            <button
-              key={v}
-              aria-pressed={i === scenario}
-              onClick={() => {
-                setScenario(i);
-                setRegion(regions[0]);
-                setModal(false);
-              }}
-            >
-              {i + 1}. {v}
-            </button>
-          ))}
-        </fieldset>
-        <fieldset>
-          <legend>Детальная форма</legend>
-          {["А. Раздельные блоки", "Б. Объединённый график"].map((v, i) => (
-            <button
-              key={v}
-              aria-pressed={combined === !!i}
-              onClick={() => setCombined(!!i)}
-            >
-              {v}
-            </button>
-          ))}
-        </fieldset>
-      </aside>
+      <ResearchPanel
+        scenario={scenario}
+        combined={combined}
+        onScenario={(i) => {
+          setScenario(i);
+          setRegion(regions[0]);
+          setModal(false);
+        }}
+        onDetail={setCombined}
+      />
       {modal && <Modal close={() => setModal(false)} />}
     </div>
   );

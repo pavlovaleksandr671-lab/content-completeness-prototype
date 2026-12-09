@@ -347,6 +347,7 @@ aside select {
   width: 12px;
 }
 .info [role="tooltip"],
+.panel-tooltip,
 .charttip {
   background: #1c2846;
   color: white;
@@ -856,21 +857,66 @@ nav button {
   padding: 0;
   margin-bottom: 8px;
 }
-.research aside fieldset button {
+.panel-option {
+  position: relative;
+  isolation: isolate;
+  width: 60px;
+  height: 28px;
+}
+.panel-option + .panel-option {
+  margin-top: 8px;
+}
+.panel-option .panel-choice {
+  width: 30px;
   height: 28px;
   min-height: 28px;
   font-size: 14px;
-  margin: 0 0 8px;
-  border-radius: 4px;
+  margin: 0;
+  padding-inline: 12px 0;
+  border: 0;
+  background: transparent;
   justify-content: flex-start;
   color: #0d162e;
-  border-color: #d0d8e9;
   line-height: 20px;
 }
-.research aside fieldset button:last-child {
-  margin-bottom: 0;
+.panel-choice::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid #d0d8e9;
+  border-radius: 4px;
+  background: white;
 }
-.research aside button[aria-pressed="true"] {
+.panel-choice:focus-visible {
+  outline: none;
+}
+.panel-choice:focus-visible::before {
+  outline: 2px solid #0468ff;
+  outline-offset: 2px;
+}
+.panel-option .panel-info {
+  position: absolute;
+  left: 30px;
+  top: 6px;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.panel-tooltip {
+  position: fixed;
+  z-index: 10;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 4px 8px;
+  pointer-events: none;
+}
+.panel-choice[aria-pressed="true"]::before {
   background: #e6f0ff;
   border-color: #3686ff;
 }
@@ -966,9 +1012,6 @@ nav button {
   .research aside {
     margin-left: 12px;
     margin-right: 12px;
-  }
-  .research aside fieldset button {
-    font-size: 13px;
   }
   .controls {
     flex-wrap: wrap;
@@ -1104,7 +1147,6 @@ section label { font-size: 14px; line-height: 20px; margin-bottom: 8px; }
 .confirm { width: 100px; height: 44px; padding: 0 12px; }
 @media (max-width: 1500px) {
   .research aside { margin-left: 8px; margin-right: 6px; }
-  .research aside fieldset button { font-size: 14px; }
 }
 @media (max-width: 1180px) {
   .research { grid-template-columns: minmax(0, 1fr) 216px; }
@@ -1120,7 +1162,6 @@ nav .counter { padding: 0 12px; height: 24px; display: inline-flex; align-items:
 nav hr { margin: 8px 0 9px; }
 nav .navend { margin: 0 0 12px; }
 nav hr + .navend { margin-top: 10px; }
-.research aside fieldset button { padding-inline: 11px; }
 .body { padding-bottom: 24px; }
 .card small { white-space: pre-line; }
 .amountrow { gap: 8px; }
